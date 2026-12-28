@@ -4,32 +4,46 @@ name: Build TikTok Control APK
 on:
   workflow_dispatch:
   push:
-    branches: ["main", "master"]
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
+      - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Find and extract project ZIP
+        run: |
+          ARCHIVE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          test -n "$ARCHIVE"
+          mkdir extracted
+          unzip -q "$ARCHIVE" -d extracted
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-      - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Build debug APK
+
+      - name: Build APK
+        working-directory: extracted/TikTokControl_v0.3
         run: gradle --no-daemon assembleDebug
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TikTokControl-v0.3-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: TikTokControl-v0.3-APK
+          path: extracted/TikTokControl_v0.3/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
